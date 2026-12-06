@@ -7,6 +7,7 @@ Author: Saamarth Attray
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+import dash_bootstrap_components as dbc
 from dash import Input, Output, dcc, html
 
 from dashboard import theme
@@ -54,7 +55,7 @@ def layout():
         ]),
         grid([
             card("Strikes by state", [
-                controls([control("Color states by", dcc.RadioItems(
+                controls([control("Color states by", dbc.RadioItems(
                     id="ov-map-metric", className="radio",
                     options=[{"label": v, "value": k} for k, v in MAP_METRICS.items()], value="strikes",
                     inline=True))]),
@@ -64,9 +65,8 @@ def layout():
                  subtitle="Strikes with a reported outcome. Gray = no damage; orange shades = damage, darker = more severe."),
             card("Feature explorer", [
                 controls([
-                    control("Feature", dcc.Dropdown(id="ov-feature", options=options, value="num:HEIGHT",
-                                                    clearable=False), width="360px"),
-                    control("Scale", dcc.Checklist(id="ov-log", className="radio",
+                    control("Feature", dbc.Select(id="ov-feature", options=options, value="num:HEIGHT"), width="360px"),
+                    control("Scale", dbc.Checklist(switch=True, id="ov-log", className="radio",
                                                    options=[{"label": "Log scale (numeric)", "value": "log"}],
                                                    value=["log"])),
                 ]),
@@ -95,13 +95,13 @@ def _map_figure(metric: str) -> go.Figure:
     })
     agg["rate"] = np.where(agg["known"] >= 30, agg["damaged"] / agg["known"].where(agg["known"] > 0), np.nan)
     z = agg[metric]
-    fmt = {"strikes": ",d", "rate": ".1%", "cost": "$,.0f"}[metric]
+    fmt = {"strikes": ",d", "rate": ".2%", "cost": "$,.2f"}[metric]
     custom = np.stack([agg["strikes"], agg["rate"].fillna(-1), agg["cost"].fillna(0)], axis=-1)
     fig = go.Figure(go.Choropleth(
         locations=agg.index.astype(str), z=z, locationmode="USA-states", colorscale=theme.BLUE_SCALE,
         marker=dict(line=dict(color=theme.SURFACE, width=1)), customdata=custom,
         hovertemplate=("<b>%{location}</b><br>Strikes: %{customdata[0]:,.0f}<br>"
-                       "Damage rate: %{customdata[1]:.1%}<br>Reported cost: $%{customdata[2]:,.0f}<extra></extra>"),
+                       "Damage rate: %{customdata[1]:.2%}<br>Reported cost: $%{customdata[2]:,.2f}<extra></extra>"),
         colorbar=dict(title=dict(text=MAP_METRICS[metric], font=dict(size=11, color=theme.INK_2)),
                       tickformat={"strikes": "~s", "rate": ".0%", "cost": "$~s"}[metric], thickness=10, len=0.8,
                       tickfont=dict(size=11, color=theme.INK_2), outlinewidth=0)))
@@ -146,7 +146,7 @@ def _numeric_view(col: str, unit: str, log: bool):
                                customdata=np.stack([edges[:-1], edges[1:]], axis=-1),
                                hovertemplate="%{customdata[0]:,.3g} to %{customdata[1]:,.3g}<br>%{y:,} strikes<extra></extra>"))
         theme.style(fig, height=330, x_title=col, y_title="Strikes")
-        note = f"x-axis clipped at the 99.5th percentile ({hi:,.0f}); {int((vals > hi).sum()):,} larger values not drawn."
+        note = f"x-axis clipped at the 99.5th percentile ({hi:,.2f}); {int((vals > hi).sum()):,} larger values not drawn."
 
     desc = vals.describe(percentiles=[0.25, 0.5, 0.75])
     rows = [["Valid values", f"{len(vals):,}"], ["Missing", theme.pct(1 - len(vals) / len(s))],

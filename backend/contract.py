@@ -28,6 +28,7 @@ PROCESSED_DIR = ROOT / "data" / "processed"
 CLEAN_PARQUET = PROCESSED_DIR / "strikes_clean.parquet"          # row level, cleaned + engineered
 PROJECTION_PARQUET = PROCESSED_DIR / "projection_sample.parquet"  # <= 20k rows: PCA / LDA / cluster
 RESULTS_JSON = PROCESSED_DIR / "model_results.json"               # everything else
+EXTRA_RESULTS_JSON = PROCESSED_DIR / "extra_results.json"        # KNN / tree / NB / LDA, CV, GMM, bias
 
 # ----------------------------------------------------------------------------------------------
 # Features (from the Phase 1 proposal, section 3.1)
@@ -102,3 +103,6 @@ RESULTS_REQUIRED_KEYS = [
 ]
 
 PROJECTION_REQUIRED_COLUMNS = ["INDEX_NR", "PC1", "PC2", "CLUSTER", "STRIKE_CAUSED_DAMAGE"]
+
+# extra_results.json (written by backend/extra_pipeline.py)
+EXTRA_REQUIRED_KEYS = ["bias", "classification_suite", "clustering_suite"]

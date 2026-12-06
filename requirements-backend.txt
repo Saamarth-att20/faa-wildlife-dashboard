@@ -1,3 +1,5 @@
+# Extra packages for the offline scripts (static figures, pipelines). The dashboard itself needs only requirements.txt.
 -r requirements.txt
-scikit-learn>=1.4
-scipy>=1.12
+matplotlib>=3.8
+seaborn>=0.13
+prettytable>=3.10

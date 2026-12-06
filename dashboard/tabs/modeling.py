@@ -11,6 +11,7 @@ import math
 
 import numpy as np
 import plotly.graph_objects as go
+import dash_bootstrap_components as dbc
 from dash import Input, Output, dcc, html
 from plotly.subplots import make_subplots
 
@@ -24,14 +25,14 @@ def _p(value) -> str:
         return "n/a"
     if value < 0.001:
         return "< 0.001"
-    return f"{value:.3f}"
+    return f"{value:.2f}"
 
 
 def _p_capped(value) -> str:
     """Anderson-Darling p-values from scipy are interpolated and floor at 0.01."""
     if value is None:
         return "n/a"
-    return "<= 0.01" if value <= 0.0101 else f"{value:.3f}"
+    return "<= 0.01" if value <= 0.0101 else f"{value:.2f}"
 
 
 # ----------------------------------------------------------------------------------------------
@@ -46,15 +47,11 @@ def layout():
     return html.Div([
         html.P(f"Pipeline {res['meta'].get('pipeline_version', '?')} - generated {res['meta'].get('generated_utc', '?')[:10]}"
                f" - {res['meta']['n_rows']:,} strikes", className="fine-print"),
-        dcc.Tabs(id="md-subtabs", value="clf", className="subtabs", parent_className="subtabs-parent", children=[
-            dcc.Tab(label="Classification", value="clf", className="subtab", selected_className="subtab-on",
-                    children=_classification_layout(res)),
-            dcc.Tab(label="PCA, LDA and clusters", value="pca", className="subtab", selected_className="subtab-on",
-                    children=_pca_layout(res)),
-            dcc.Tab(label="Randomization test", value="rand", className="subtab", selected_className="subtab-on",
-                    children=_randomization_layout(res)),
-            dcc.Tab(label="Normality and outliers", value="norm", className="subtab", selected_className="subtab-on",
-                    children=_normality_layout(res)),
+        dbc.Tabs(id="md-subtabs", active_tab="clf", className="subtabs", children=[
+            dbc.Tab(label="Classification", tab_id="clf", children=_classification_layout(res)),
+            dbc.Tab(label="PCA, LDA and clusters", tab_id="pca", children=_pca_layout(res)),
+            dbc.Tab(label="Randomization test", tab_id="rand", children=_randomization_layout(res)),
+            dbc.Tab(label="Normality and outliers", tab_id="norm", children=_normality_layout(res)),
         ]),
     ])
 
@@ -64,13 +61,13 @@ def _classification_layout(res):
     c = res["classification"]
     names = [m["name"] for m in c["models"]]
     rows = [[m["name"] + ("  (best ROC-AUC)" if m["name"] == c["best_model"] else "")] +
-            [f"{m['metrics'][k]:.3f}" for k in ("accuracy", "precision", "recall", "f1", "roc_auc", "pr_auc")]
+            [f"{m['metrics'][k]:.2f}" for k in ("accuracy", "precision", "recall", "f1", "roc_auc", "pr_auc")]
             for m in c["models"]]
     imp = c["feature_importance"][:12]
     fig = go.Figure(go.Bar(y=[d["feature"] for d in imp], x=[d["importance"] for d in imp], orientation="h",
-                           marker_color=theme.BLUE, text=[f"{d['importance']:.0%}" for d in imp],
+                           marker_color=theme.BLUE, text=[f"{d['importance']:.2%}" for d in imp],
                            textposition="outside", cliponaxis=False, textfont=dict(size=11, color=theme.INK_2),
-                           hovertemplate="%{y}: %{x:.1%}<extra></extra>"))
+                           hovertemplate="%{y}: %{x:.2%}<extra></extra>"))
     theme.style(fig, height=380, x_title="Share of the random forest's total importance")
     fig.update_yaxes(autorange="reversed", showgrid=False)
     fig.update_xaxes(tickformat=".0%", range=[0, max(d["importance"] for d in imp) * 1.2])
@@ -78,7 +75,7 @@ def _classification_layout(res):
         html.P(f"Goal: predict whether a strike causes damage. {c['n_rows']:,} strikes with a known outcome "
                f"({theme.pct(c['positive_rate'])} caused damage), split {c['split']}; tested on {c['n_test']:,}.",
                className="lede"),
-        controls([control("Model", dcc.RadioItems(id="md-model", className="radio", inline=True,
+        controls([control("Model", dbc.RadioItems(id="md-model", className="radio", inline=True,
                                                   options=[{"label": n, "value": n} for n in names],
                                                   value=c["best_model"]))]),
         html.Div(id="md-metric-tiles", className="kpi-row"),
@@ -107,11 +104,11 @@ def _scree(res):
     pcs = [f"PC{i + 1}" for i in range(len(ev))]
     fig = go.Figure()
     fig.add_trace(go.Bar(x=pcs, y=ev, marker_color=theme.BLUE, name="Each component",
-                         hovertemplate="%{x}: %{y:.1%}<extra></extra>"))
+                         hovertemplate="%{x}: %{y:.2%}<extra></extra>"))
     fig.add_trace(go.Scatter(x=pcs, y=cum, mode="lines+markers", name="Cumulative",
                              line=dict(color=theme.ORANGE, width=2),
                              marker=dict(size=8, color=theme.ORANGE, line=dict(color=theme.SURFACE, width=2)),
-                             hovertemplate="%{x}: %{y:.1%} cumulative<extra></extra>"))
+                             hovertemplate="%{x}: %{y:.2%} cumulative<extra></extra>"))
     theme.style(fig, height=320, legend=True, y_title="Share of variance")
     fig.update_yaxes(tickformat=".0%", range=[0, 1.05])
     fig.update_xaxes(showgrid=False)
@@ -145,7 +142,7 @@ def _k_selection(res):
             x=ks, y=[d[key] for d in scan], mode="lines+markers", line=dict(color=theme.BLUE, width=2),
             marker=dict(size=[12 if k == best else 8 for k in ks], color=[theme.ORANGE if k == best else theme.BLUE for k in ks],
                         line=dict(color=theme.SURFACE, width=2)),
-            hovertemplate=f"k = %{{x}}<br>{key}: %{{y:,.3f}}<extra></extra>"), row=1, col=col)
+            hovertemplate=f"k = %{{x}}<br>{key}: %{{y:,.2f}}<extra></extra>"), row=1, col=col)
     theme.style(fig, height=300)
     fig.update_xaxes(title_text="Number of clusters (k)", dtick=1, showgrid=False)
     fig.update_annotations(font=dict(size=12, color=theme.INK_2))
@@ -164,7 +161,7 @@ def _lda_figure(res):
         vals = d.loc[d["STRIKE_CAUSED_DAMAGE"] == flag, "LD1"]
         hist, edges = np.histogram(vals.clip(lo, hi), bins=bins)
         fig.add_trace(go.Bar(x=(edges[:-1] + edges[1:]) / 2, y=hist / hist.sum(), name=name, marker_color=color,
-                             opacity=0.65, hovertemplate=f"{name}<br>LD1 %{{x:.2f}}: %{{y:.1%}} of group<extra></extra>"))
+                             opacity=0.65, hovertemplate=f"{name}<br>LD1 %{{x:.2f}}: %{{y:.2%}} of group<extra></extra>"))
     theme.style(fig, height=300, legend=True, x_title="LD1 score", y_title="Share of group")
     fig.update_layout(barmode="overlay", bargap=0.05)
     fig.update_yaxes(tickformat=".0%")
@@ -177,17 +174,17 @@ def _pca_layout(res):
     prof_rows = []
     for p in clu["profiles"]:
         m = p["means"]
-        prof_rows.append([p["cluster"], f"{p['n']:,} ({theme.pct(p['share'], 0)})", theme.pct(p["damage_rate"]),
+        prof_rows.append([p["cluster"], f"{p['n']:,} ({theme.pct(p['share'])})", theme.pct(p["damage_rate"]),
                           p.get("top_phase") or "n/a", p["top_species_group"],
-                          f"{m.get('HEIGHT', float('nan')):,.0f}", f"{m.get('SPEED', float('nan')):,.0f}",
-                          f"{m.get('DISTANCE', float('nan')):,.1f}", f"{m.get('NUM_ENGS', float('nan')):,.1f}",
-                          f"{m.get('AC_MASS', float('nan')):,.1f}", f"{m.get('NUM_STRUCK', float('nan')):,.1f}"])
+                          f"{m.get('HEIGHT', float('nan')):,.2f}", f"{m.get('SPEED', float('nan')):,.2f}",
+                          f"{m.get('DISTANCE', float('nan')):,.2f}", f"{m.get('NUM_ENGS', float('nan')):,.2f}",
+                          f"{m.get('AC_MASS', float('nan')):,.2f}", f"{m.get('NUM_STRUCK', float('nan')):,.2f}"])
     coef_rows = [[f, f"{v:+.3f}"] for f, v in sorted(lda["coefficients"].items(), key=lambda kv: -abs(kv[1]))]
     return html.Div([
         html.P(f"{pca['n_rows']:,} strikes have every one of {', '.join(feats)} reported. {pca['note']}", className="lede"),
         grid([
             card("PCA projection", [
-                controls([control("Show", dcc.RadioItems(
+                controls([control("Show", dbc.RadioItems(
                     id="md-pca-view", className="radio", inline=True, value="outcome",
                     options=[{"label": "By outcome", "value": "outcome"},
                              {"label": "By cluster (one panel each)", "value": "cluster"},
@@ -220,7 +217,7 @@ def _randomization_layout(res):
     tests = res["randomization"]["tests"]
     return html.Div([
         html.P(res["randomization"]["method"] + ".", className="lede"),
-        controls([control("Test", dcc.Dropdown(id="md-rand-test", clearable=False,
+        controls([control("Test", dbc.Select(id="md-rand-test",
                                                options=[{"label": t["name"], "value": i} for i, t in enumerate(tests)],
                                                value=0), width="360px")]),
         html.Div(id="md-rand-tiles", className="kpi-row"),
@@ -240,7 +237,7 @@ def _normality_layout(res):
         rows.append([name, f"{r['n']:,}", f"{r['skew']:.2f}", _p(r["shapiro_p"]), _p(r["dagostino_p"]),
                      _p_capped(r["anderson_p"]), "Normal" if r["normal_by_all_three"] else "Rejected"])
     out_rows = [[name, f"{v['n_valid']:,}", f"{v['iqr_outliers']:,}", f"{v['z_outliers']:,}",
-                 f"{v['iqr_upper_bound']:,.0f}", f"{v['max_value']:,.0f}"] for name, v in out["features"].items()]
+                 f"{v['iqr_upper_bound']:,.2f}", f"{v['max_value']:,.2f}"] for name, v in out["features"].items()]
     top = [[str(e["year"]), e["state"] or "n/a", e["aircraft"] or "n/a", e["species"] or "n/a",
             theme.compact(e["total_cost"], "$", 2)] for e in out["top_cost_events"]]
     iso = out.get("isolation_forest")
@@ -254,10 +251,10 @@ def _normality_layout(res):
                  subtitle="Verdict is 'Normal' only if none of the three tests rejects.", span=2),
             card("Q-Q plot", [
                 controls([
-                    control("Feature", dcc.Dropdown(id="md-qq-feature", clearable=False,
+                    control("Feature", dbc.Select(id="md-qq-feature",
                                                     options=[{"label": k, "value": k} for k in feats],
                                                     value=next(iter(feats))), width="300px"),
-                    control("Scale", dcc.RadioItems(id="md-qq-scale", className="radio", inline=True, value="raw",
+                    control("Scale", dbc.RadioItems(id="md-qq-scale", className="radio", inline=True, value="raw",
                                                     options=[{"label": "Original", "value": "raw"},
                                                              {"label": "log(1 + x)", "value": "log1p"}])),
                 ]),
@@ -273,7 +270,7 @@ def _normality_layout(res):
             card("Isolation forest", [
                 html.Div(className="kpi-row", children=[
                     kpi("Flagged as multivariate outliers", f"{iso['n_flagged']:,}",
-                        f"of {iso['n_rows']:,} complete rows ({theme.pct(iso['contamination'], 0)} contamination)")
+                        f"of {iso['n_rows']:,} complete rows ({theme.pct(iso['contamination'])} contamination)")
                 ]) if iso else html.P("Not computed.")]),
             card("Costliest strikes", [table(["Year", "State", "Aircraft", "Species", "Cost"], top,
                                              align=["l", "l", "l", "l", "r"])],
@@ -289,7 +286,7 @@ def _confusion_figure(model):
     cm = np.array(model["confusion_matrix"]["matrix"], dtype=float)
     labels = model["confusion_matrix"]["labels"]
     row_pct = cm / cm.sum(axis=1, keepdims=True)
-    text = [[f"{int(cm[i, j]):,}<br>{row_pct[i, j]:.1%}" for j in range(2)] for i in range(2)]
+    text = [[f"{int(cm[i, j]):,}<br>{row_pct[i, j]:.2%}" for j in range(2)] for i in range(2)]
     fig = go.Figure(go.Heatmap(
         z=row_pct, x=[f"Predicted: {l}" for l in labels], y=[f"Actual: {l}" for l in labels], zmin=0, zmax=1,
         colorscale=theme.BLUE_SCALE, showscale=False, xgap=3, ygap=3, text=text, texttemplate="%{text}",
@@ -338,9 +335,9 @@ def register(app):
             kpi("Accuracy", theme.pct(m["accuracy"]), "share of all predictions that were right"),
             kpi("Precision", theme.pct(m["precision"]), "of predicted damage, share that was real"),
             kpi("Recall", theme.pct(m["recall"]), "of real damage, share the model caught", accent=True),
-            kpi("F1", f"{m['f1']:.3f}", "balance of precision and recall"),
-            kpi("ROC-AUC", f"{m['roc_auc']:.3f}", "0.5 = coin flip, 1.0 = perfect"),
-            kpi("PR-AUC", f"{m['pr_auc']:.3f}", f"chance level here = {pos:.3f}"),
+            kpi("F1", f"{m['f1']:.2f}", "balance of precision and recall"),
+            kpi("ROC-AUC", f"{m['roc_auc']:.2f}", "0.5 = coin flip, 1.0 = perfect"),
+            kpi("PR-AUC", f"{m['pr_auc']:.2f}", f"chance level here = {pos:.2f}"),
         ]
         return tiles, _confusion_figure(model)
 
@@ -351,7 +348,7 @@ def register(app):
         if proj is None:
             return theme.empty_figure("projection_sample.parquet not found", 520)
         ev = res["pca"]["explained_variance_ratio"]
-        x_title, y_title = f"PC1 ({ev[0]:.0%} of variance)", f"PC2 ({ev[1]:.0%} of variance)"
+        x_title, y_title = f"PC1 ({ev[0]:.2%} of variance)", f"PC2 ({ev[1]:.2%} of variance)"
         hover = "%{customdata[0]}<br>%{customdata[1]}<br>PC1 %{x:.2f}, PC2 %{y:.2f}<extra></extra>"
         custom = np.stack([proj["SPECIES_GROUP"].astype(str), proj["PHASE_OF_FLIGHT"].astype(str)], axis=-1)
 
@@ -398,7 +395,7 @@ def register(app):
 
     @app.callback(Output("md-rand-tiles", "children"), Output("md-rand-graph", "figure"), Input("md-rand-test", "value"))
     def _rand(idx):
-        t = get_results()["randomization"]["tests"][idx]
+        t = get_results()["randomization"]["tests"][int(idx or 0)]
         null = np.array(t["null_distribution"])
         obs = t["observed_diff"]
         hist, edges = np.histogram(null, bins=45)
@@ -409,14 +406,14 @@ def register(app):
                       annotation_font=dict(size=12, color=theme.INK))
         theme.style(fig, height=380, x_title=f"Difference in damage rate ({t['group_a']['label']} minus {t['group_b']['label']})",
                     y_title=f"Shuffles (of {len(null):,} shown)")
-        fig.update_xaxes(tickformat="+.1%")
+        fig.update_xaxes(tickformat="+.2%")
         verdict = ("Unlikely to be chance (p < 0.05)." if t["p_value"] < 0.05 else "Consistent with chance (p >= 0.05).")
         a, b = t["group_a"], t["group_b"]
         tiles = [
             kpi(a["label"], theme.pct(a["damage_rate"]), f"damage rate, {a['n']:,} strikes"),
             kpi(b["label"], theme.pct(b["damage_rate"]), f"damage rate, {b['n']:,} strikes"),
             kpi("Difference", f"{obs:+.2%}", t["question"]),
-            kpi("p-value", f"{t['p_value']:.4f}", f"{verdict} {t['n_permutations']:,} permutations, {t['alternative']}.",
+            kpi("p-value", _p(t['p_value']), f"{verdict} {t['n_permutations']:,} permutations, {t['alternative']}.",
                 accent=True),
         ]
         return tiles, fig

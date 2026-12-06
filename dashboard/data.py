@@ -11,7 +11,7 @@ from functools import lru_cache
 
 import pandas as pd
 
-from backend.contract import (CLEAN_PARQUET, PROJECTION_PARQUET, RESULTS_JSON, SPECIES_GROUPS)
+from backend.contract import (CLEAN_PARQUET, EXTRA_RESULTS_JSON, PROJECTION_PARQUET, RESULTS_JSON, SPECIES_GROUPS)
 
 CATEGORY_COLS = ["SEASON", "STATE", "AIRPORT", "OPERATOR", "AIRCRAFT", "TYPE_ENG", "PHASE_OF_FLIGHT",
                  "TIME_OF_DAY", "SKY", "PRECIPITATION", "DAMAGE_LEVEL", "SPECIES", "SPECIES_GROUP"]
@@ -97,3 +97,23 @@ def damage_rate(frame: pd.DataFrame) -> float:
     """Share of strikes with a KNOWN outcome that caused damage."""
     known = frame["STRIKE_CAUSED_DAMAGE"].dropna()
     return float(known.mean()) if len(known) else float("nan")
+
+
+@lru_cache(maxsize=1)
+def get_extra():
+    """extra_results.json (KNN / tree / NB / LDA, cross-validation, GMM) or None if not produced yet."""
+    if not EXTRA_RESULTS_JSON.exists():
+        return None
+    return json.loads(EXTRA_RESULTS_JSON.read_text())
+
+
+@lru_cache(maxsize=32)
+def df_between(y0: int, y1: int) -> pd.DataFrame:
+    """Rows in the selected year range (the global year slider). Cached per range."""
+    df = get_df()
+    return df[df["INCIDENT_YEAR"].between(int(y0), int(y1))]
+
+
+def years_df(years) -> pd.DataFrame:
+    lo, hi = (years or [2000, 2024])[:2]
+    return df_between(int(lo), int(hi))

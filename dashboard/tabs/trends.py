@@ -9,6 +9,7 @@ Note: the source file ends in 2024 (2025 has only 16 strikes), so the year slide
 import calendar
 
 import plotly.graph_objects as go
+import dash_bootstrap_components as dbc
 from dash import Input, Output, dcc, html
 
 from backend.contract import DAMAGE_LEVEL_ORDER, TIME_OF_DAY_ORDER
@@ -96,7 +97,7 @@ def register(app):
                                      font=dict(size=11, color=theme.INK_2))
         rate_years = by_year[by_year["known"] >= 30]  # avoid rates built on a handful of strikes
         fig_rate = _line([int(y) for y in rate_years.index], rate_years["rate"].tolist(), "Damage rate", theme.DAMAGE,
-                         "Caused damage", ".0%", extra=rate_years["known"].tolist())
+                         "Caused damage", ".2%", extra=rate_years["known"].tolist())
 
         by_month = f.groupby("INCIDENT_MONTH", observed=True).size().reindex(range(1, 13), fill_value=0)
         fig_month = go.Figure(go.Bar(x=[calendar.month_abbr[m] for m in by_month.index], y=by_month.values,

@@ -11,6 +11,7 @@ reported are left out (never counted as "no damage").
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+import dash_bootstrap_components as dbc
 from dash import Input, Output, dcc, html
 
 from backend.contract import PHASE_ORDER
@@ -42,16 +43,16 @@ def layout():
                  subtitle="Highest rates among aircraft with enough known outcomes (slider above)."),
             card("Distribution by species group", [
                 controls([
-                    control("Measure", dcc.Dropdown(id="rk-metric", options=[{"label": k, "value": v} for k, v in
-                                                                              BOX_METRICS.items()],
-                                                    value="HEIGHT", clearable=False), width="300px"),
-                    control("Scale", dcc.Checklist(id="rk-log", className="radio",
+                    control("Measure", dbc.Select(id="rk-metric", options=[{"label": k, "value": v} for k, v in
+                                                                         BOX_METRICS.items()],
+                                                    value="HEIGHT"), width="300px"),
+                    control("Scale", dbc.Checklist(switch=True, id="rk-log", className="radio",
                                                    options=[{"label": "Log scale", "value": "log"}], value=["log"])),
                 ]),
                 dcc.Graph(id="rk-box", config={"displaylogo": False}),
             ], subtitle="Box = 25th to 75th percentile, line = median, whiskers = 5th to 95th percentile."),
             card("Speed vs. height", [
-                controls([control("Height axis", dcc.Checklist(id="rk-scatter-log", className="radio",
+                controls([control("Height axis", dbc.Checklist(switch=True, id="rk-scatter-log", className="radio",
                                                                options=[{"label": "Log scale", "value": "log"}],
                                                                value=["log"]))]),
                 dcc.Graph(id="rk-scatter", config={"displaylogo": False}),
@@ -74,7 +75,7 @@ def _rate_bars(rates: pd.DataFrame, overall: float, height: int, ref_line: bool 
         y=rates.index, x=rates["rate"], orientation="h", marker_color=theme.DAMAGE,
         text=[theme.pct(v) for v in rates["rate"]], textposition="outside", cliponaxis=False,
         textfont=dict(size=11, color=theme.INK_2), customdata=np.stack([rates["known"], rates["damaged"]], axis=-1),
-        hovertemplate="%{y}<br>Damage rate: %{x:.1%}<br>%{customdata[1]:,.0f} of %{customdata[0]:,.0f} known outcomes"
+        hovertemplate="%{y}<br>Damage rate: %{x:.2%}<br>%{customdata[1]:,.0f} of %{customdata[0]:,.0f} known outcomes"
                       "<extra></extra>"))
     theme.style(fig, height=height, x_title="Strikes that caused damage")
     fig.update_yaxes(autorange="reversed", showgrid=False)
@@ -124,7 +125,7 @@ def register(app):
             upperfence=np.maximum(stats["hi"], floor), orientation="h", boxpoints=False,
             marker_color=theme.BLUE, line=dict(color=theme.BLUE, width=1.5), fillcolor="rgba(42,120,214,0.18)",
             customdata=np.stack([stats["n"], stats["med"]], axis=-1),
-            hovertemplate="%{y}<br>Median: %{customdata[1]:,.0f}<br>%{customdata[0]:,.0f} strikes<extra></extra>"))
+            hovertemplate="%{y}<br>Median: %{customdata[1]:,.2f}<br>%{customdata[0]:,.0f} strikes<extra></extra>"))
         theme.style(fig, height=420, x_title=next(k for k, v in BOX_METRICS.items() if v == metric))
         fig.update_yaxes(showgrid=False)
         fig.update_xaxes(type="log" if log else "linear")
@@ -141,7 +142,7 @@ def register(app):
             fig.add_trace(go.Scatter(
                 x=s["SPEED"], y=s["HEIGHT"] + (1 if "log" in (log_value or []) else 0), mode="markers", name=name,
                 marker=dict(color=color, size=6, opacity=0.5, line=dict(color=theme.SURFACE, width=0.5)),
-                hovertemplate=f"{name}<br>Speed: %{{x:,.0f}} kt<br>Height: %{{customdata:,.0f}} ft<extra></extra>",
+                hovertemplate=f"{name}<br>Speed: %{{x:,.2f}} kt<br>Height: %{{customdata:,.2f}} ft<extra></extra>",
                 customdata=s["HEIGHT"]))
         theme.style(fig, height=420, legend=True, x_title="Speed (knots)", y_title="Height above ground (ft)")
         fig.update_yaxes(type="log" if "log" in (log_value or []) else "linear")

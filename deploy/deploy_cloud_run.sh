@@ -7,5 +7,5 @@ SERVICE="${SERVICE:-faa-wildlife-dashboard}"
 gcloud config set project "$PROJECT_ID"
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
 gcloud run deploy "$SERVICE" --source . --region "$REGION" --allow-unauthenticated \
-  --memory 1Gi --cpu 1 --port 8080
+  --memory 2Gi --cpu 2 --port 8080
 gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)'

@@ -46,7 +46,7 @@ FONT = "Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif"
 
 
 # ---- number formatting ---------------------------------------------------------------------------
-def compact(value, prefix: str = "", digits: int = 1) -> str:
+def compact(value, prefix: str = "", digits: int = 2) -> str:
     """1,284 -> '1,284'; 12,900 -> '12.9K'; 4_200_000 -> '4.2M'."""
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return "n/a"
@@ -60,7 +60,7 @@ def compact(value, prefix: str = "", digits: int = 1) -> str:
     return f"{prefix}{value:,.0f}"
 
 
-def pct(value, digits: int = 1) -> str:
+def pct(value, digits: int = 2) -> str:
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return "n/a"
     return f"{value * 100:.{digits}f}%"
@@ -75,9 +75,9 @@ def style(fig: go.Figure, height: int = 340, title: str | None = None, legend: b
         title=dict(text=title, x=0, xanchor="left", font=dict(size=14, color=INK), pad=dict(l=0)) if title else None,
         font=dict(family=FONT, size=12, color=INK_2),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        margin=dict(l=52, r=18, t=44 if title else 16, b=44),
+        margin=dict(l=52, r=18, t=44 if title else 16, b=96 if legend else 44),
         showlegend=legend,
-        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1.0,
+        legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5,
                     font=dict(size=12, color=INK_2), bgcolor="rgba(0,0,0,0)"),
         hoverlabel=dict(bgcolor=SURFACE, bordercolor=GRID, font=dict(family=FONT, size=12, color=INK)),
         bargap=0.45,

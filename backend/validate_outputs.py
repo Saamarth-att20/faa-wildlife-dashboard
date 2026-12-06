@@ -13,7 +13,8 @@ import sys
 import pandas as pd
 
 from backend.contract import (CLEAN_PARQUET, CLEAN_REQUIRED_COLUMNS, DAMAGE_LEVEL_ORDER, PROJECTION_PARQUET,
-                              PROJECTION_REQUIRED_COLUMNS, RESULTS_JSON, RESULTS_REQUIRED_KEYS, SPECIES_GROUPS)
+                              PROJECTION_REQUIRED_COLUMNS, RESULTS_JSON, RESULTS_REQUIRED_KEYS, SPECIES_GROUPS, EXTRA_RESULTS_JSON,
+                              EXTRA_REQUIRED_KEYS)
 
 
 def validate() -> list:
@@ -78,6 +79,20 @@ def validate() -> list:
                 problems.append("randomization.tests is empty")
             if "profiles" not in res["clustering"]:
                 problems.append("clustering.profiles missing")
+    if not EXTRA_RESULTS_JSON.exists():
+        problems.append(f"missing {EXTRA_RESULTS_JSON} (run: python -m backend.extra_pipeline)")
+    else:
+        try:
+            extra = json.loads(EXTRA_RESULTS_JSON.read_text())
+            missing = [k for k in EXTRA_REQUIRED_KEYS if k not in extra]
+            if missing:
+                problems.append(f"extra_results.json is missing top-level keys: {missing}")
+            else:
+                names = set(extra["classification_suite"].get("models", {}))
+                if names != {"KNN", "Decision tree", "Naive Bayes", "LDA"}:
+                    problems.append(f"classification_suite.models must be KNN/Decision tree/Naive Bayes/LDA, got {sorted(names)}")
+        except json.JSONDecodeError as exc:
+            problems.append(f"extra_results.json is not valid JSON: {exc}")
     return problems
 
 
